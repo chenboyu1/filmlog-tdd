@@ -7,3 +7,6 @@ dist/
 .env.*.local
 *.tsbuildinfo
 .vite/
+coverage/
+dist-e2e/
+e2e/artifacts/
