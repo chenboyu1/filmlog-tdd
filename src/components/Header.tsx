@@ -2,15 +2,16 @@ import { ClockIcon, FilmIcon, LogoIcon } from './icons'
 
 interface HeaderProps {
   movieCount: number
+  watchlistCount: number
   watchTime: { hours: number; minutes: number }
 }
 
 const counter =
-  'flex items-center gap-[7px] rounded-full border border-line-light bg-white/[0.025] px-4 py-[7px] text-[0.8rem] font-medium text-ink-secondary transition-all hover:border-[rgba(196,148,58,0.18)] hover:text-ink'
+  'flex items-center gap-[7px] whitespace-nowrap rounded-full border border-line-light bg-white/[0.025] px-4 py-[7px] max-phone:gap-1 max-phone:px-2 max-phone:text-[0.68rem] text-[0.8rem] font-medium text-ink-secondary transition-all hover:border-[rgba(196,148,58,0.18)] hover:text-ink'
 const counterIcon = 'inline-flex items-center'
 const hoursValue = 'font-mono font-semibold text-gold'
 
-export function Header({ movieCount, watchTime }: HeaderProps) {
+export function Header({ movieCount, watchlistCount, watchTime }: HeaderProps) {
   return (
     <header className="sticky top-0 z-100 border-b border-line-subtle bg-[rgba(6,7,13,0.88)] backdrop-blur-[24px] after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-gradient-accent-line after:opacity-30 after:content-['']">
       <div className="mx-auto flex h-18 max-w-[1320px] items-center justify-between px-10 max-tablet:px-6">
@@ -33,11 +34,17 @@ export function Header({ movieCount, watchTime }: HeaderProps) {
             <span className={hoursValue}>{watchTime.hours}</span>h{' '}
             <span className={hoursValue}>{watchTime.minutes}</span>m Watched
           </span>
-          <span className={counter}>
+          <span data-testid="watched-badge" className={counter}>
             <span className={`${counterIcon} text-gold`}>
               <FilmIcon size={13} />
             </span>
             <span>{movieCount}</span> Films Watched
+          </span>
+          <span data-testid="watchlist-badge" className={counter}>
+            <span className={`${counterIcon} text-rose`}>
+              <ClockIcon size={13} />
+            </span>
+            <span>{watchlistCount}</span> To Watch
           </span>
         </nav>
       </div>

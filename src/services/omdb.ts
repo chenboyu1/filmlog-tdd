@@ -135,7 +135,7 @@ export function lookupOmdb(imdbId: string, options: OmdbOptions = {}): Promise<L
 }
 
 /** Metadata for a saved entry. Never throws — failures yield 'N/A' values. */
-export async function fetchOmdbDetails(entry: MovieEntry, options: OmdbOptions = {}): Promise<OmdbDetails> {
+export async function fetchOmdbDetails(entry: MovieRef, options: OmdbOptions = {}): Promise<OmdbDetails> {
   const result = await lookup(entry, options)
   return result.status === 'found' ? result.details : unknownDetails(entry)
 }

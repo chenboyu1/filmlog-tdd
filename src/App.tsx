@@ -8,12 +8,14 @@ import { Hero } from './components/Hero'
 import { LoadingOverlay } from './components/LoadingOverlay'
 import { MovieList } from './components/MovieList'
 import { StatsBar } from './components/StatsBar'
+import { ToWatchSection } from './components/ToWatchSection'
+import { useLibrary } from './hooks/useLibrary'
 import { useMovieFilters } from './hooks/useMovieFilters'
-import { useMovies } from './hooks/useMovies'
 import type { Movie } from './types/movie'
 
 export default function App() {
-  const { movies, status, error, stats, watchTime, recentMovies, options, addMovie, updateMovie, deleteMovie } = useMovies()
+  const { movies, status, error, stats, watchTime, recentMovies, options, addMovie, updateMovie, deleteMovie, ...library } =
+    useLibrary()
   const { searchInput, setSearch, filters, setFilter, sort, setSort, visibleMovies, listKey } = useMovieFilters(movies)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Movie | null>(null)
@@ -21,8 +23,15 @@ export default function App() {
   return (
     <>
       <AmbientBackground />
-      <Header movieCount={movies.length} watchTime={watchTime} />
+      <Header movieCount={movies.length} watchlistCount={library.counts.watchlist} watchTime={watchTime} />
       <Hero recentMovies={recentMovies} />
+      <ToWatchSection
+        films={library.watchlist}
+        watchedIds={movies.map((m) => m.imdb_id)}
+        onAdd={library.addToWatch}
+        onMarkWatched={library.markAsWatched}
+        onRemove={library.removeFromWatch}
+      />
       <Controls
         search={searchInput}
         filters={filters}

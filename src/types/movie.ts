@@ -100,3 +100,17 @@ export type ValidationError =
 export type ValidationResult =
   | { ok: true; value: MovieDraft }
   | { ok: false; errors: Partial<Record<MovieFormField, ValidationError>> }
+
+/** A film the visitor wants to watch later, as saved in the browser's localStorage. */
+export interface WatchlistItem {
+  id: number
+  imdb_id: string
+  /** Optional override; falls back to the OMDb title. */
+  name?: string
+  imdb_link: string
+  /** ISO date (YYYY-MM-DD) the film was put on the watchlist. */
+  added_date: string
+}
+
+/** A watchlist item merged with its OMDb metadata — what the UI renders. */
+export type WatchlistMovie = WatchlistItem & OmdbDetails
