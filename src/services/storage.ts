@@ -10,7 +10,7 @@ interface StoredData {
 }
 
 /** window.localStorage, or null when the browser blocks access to it. */
-function browserStorage(): Storage | null {
+export function browserStorage(): Storage | null {
   try {
     return window.localStorage
   } catch {
