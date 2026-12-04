@@ -1,47 +1,73 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { AddMovieResult } from '../services/addMovie'
 import { loadMovies } from '../services/movies'
-import { loadWatchlistMovies, markAsWatched, type MarkWatchedResult } from '../services/watchlist'
-import type { LoadStatus, Movie, WatchlistMovie } from '../types/movie'
+import { fetchOmdbDetails } from '../services/omdb'
+import {
+  addToWatchlist,
+  loadWatchlist,
+  loadWatchlistMovies,
+  markAsWatched,
+  removeFromWatchlist,
+  type AddToWatchlistResult,
+  type MarkWatchedResult,
+  type RemoveFromWatchlistResult,
+} from '../services/watchlist'
+import type { LoadStatus, Movie, MovieFormInput, WatchlistItem, WatchlistMovie } from '../types/movie'
+import { useMovies } from './useMovies'
 
 export interface LibraryDeps {
   loadMovies: () => Promise<Movie[]>
   loadWatchlist: () => Promise<WatchlistMovie[]>
   markAsWatched: (id: number) => Promise<MarkWatchedResult>
+  addToWatchlist: (imdbId: string) => Promise<AddToWatchlistResult>
+  removeFromWatchlist: (id: number) => Promise<RemoveFromWatchlistResult>
+  describe: (item: WatchlistItem) => Promise<WatchlistMovie>
 }
 
 const defaults: LibraryDeps = {
   loadMovies: () => loadMovies(),
   loadWatchlist: () => loadWatchlistMovies(),
   markAsWatched: (id) => markAsWatched(id),
+  addToWatchlist: (imdbId) => addToWatchlist(imdbId),
+  removeFromWatchlist: (id) => removeFromWatchlist(id),
+  describe: async (item) => ({ ...item, ...(await fetchOmdbDetails(item)) }),
 }
 
-/** Both lists live in one state object, so a move updates them together. */
-interface Lists {
-  movies: Movie[]
-  watchlist: WatchlistMovie[]
+/** Take a film that has just been logged as watched off the saved watchlist. */
+async function forgetWish(imdbId: string) {
+  const wish = loadWatchlist().find((w) => w.imdb_id === imdbId)
+  return wish ? (await removeFromWatchlist(wish.id)).ok : true
 }
 
-/** The watched and to-watch lists. Dependencies are read once, on mount. */
+/**
+ * The watched and to-watch lists. The watched list is still managed by
+ * useMovies; this hook adds the watchlist and the moves between the two.
+ * Dependencies are read once, on mount.
+ */
 export function useLibrary(overrides: Partial<LibraryDeps> = {}) {
   const [deps] = useState<LibraryDeps>(() => ({ ...defaults, ...overrides }))
-  const [lists, setLists] = useState<Lists>({ movies: [], watchlist: [] })
-  const [status, setStatus] = useState<LoadStatus>('loading')
-  const [error, setError] = useState<string>()
+  const watched = useMovies(deps.loadMovies)
+  const { receiveMovie, addMovie: addWatched } = watched
+
+  const [watchlist, setWatchlist] = useState<WatchlistMovie[]>([])
+  const [wishStatus, setWishStatus] = useState<LoadStatus>('loading')
+  const [wishError, setWishError] = useState<string>()
   const inFlight = useRef(new Map<number, Promise<MarkWatchedResult>>())
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([deps.loadMovies(), deps.loadWatchlist()])
-      .then(([movies, watchlist]) => {
+    deps
+      .loadWatchlist()
+      .then((loaded) => {
         if (cancelled) return
-        setLists({ movies, watchlist })
-        setStatus('ready')
+        setWatchlist(loaded)
+        setWishStatus('ready')
       })
       .catch((err: Error) => {
         console.error('Failed to initialize:', err)
         if (cancelled) return
-        setError(err.message)
-        setStatus('error')
+        setWishError(err.message)
+        setWishStatus('error')
       })
     return () => {
       cancelled = true
@@ -50,20 +76,18 @@ export function useLibrary(overrides: Partial<LibraryDeps> = {}) {
 
   const move = useCallback(
     async (id: number) => {
+      const wish = watchlist.find((w) => w.id === id)
       const result = await deps.markAsWatched(id)
-      if (!result.ok) return result
-      setLists((current) => {
-        const wish = current.watchlist.find((w) => w.id === id)
-        if (!wish) return current
-        const watchlist = current.watchlist.filter((w) => w.id !== id)
-        if (current.movies.some((m) => m.imdb_id === result.entry.imdb_id)) return { ...current, watchlist }
+      if (result.ok && wish) {
         const { added_date: _addedDate, ...film } = wish
         void _addedDate
-        return { movies: [...current.movies, { ...film, ...result.entry }], watchlist }
-      })
+        // Both updates are batched, so the film is never shown on both lists.
+        receiveMovie({ ...film, ...result.entry })
+        setWatchlist((current) => current.filter((w) => w.id !== id))
+      }
       return result
     },
-    [deps],
+    [deps, watchlist, receiveMovie],
   )
 
   /** A repeat call for a film still being saved shares the first call's result. */
@@ -78,7 +102,52 @@ export function useLibrary(overrides: Partial<LibraryDeps> = {}) {
     [move],
   )
 
-  const { movies, watchlist } = lists
-  const counts = { watched: movies.length, watchlist: watchlist.length }
-  return { status, error, movies, watchlist, counts, markAsWatched: markWatched }
+  const addToWatch = useCallback(
+    async (imdbId: string): Promise<AddToWatchlistResult> => {
+      const result = await deps.addToWatchlist(imdbId)
+      if (result.ok) {
+        const film = await deps.describe(result.item)
+        setWatchlist((current) => [...current, film])
+      }
+      return result
+    },
+    [deps],
+  )
+
+  const removeFromWatch = useCallback(
+    async (id: number): Promise<RemoveFromWatchlistResult> => {
+      const result = await deps.removeFromWatchlist(id)
+      if (result.ok) setWatchlist((current) => current.filter((w) => w.id !== id))
+      return result
+    },
+    [deps],
+  )
+
+  /** "Add film": logging a planned film also takes it off the watchlist. */
+  const addMovie = useCallback(
+    async (input: MovieFormInput): Promise<AddMovieResult> => {
+      const result = await addWatched(input)
+      if (result.ok && (await forgetWish(result.movie.imdb_id))) {
+        setWatchlist((current) => current.filter((w) => w.imdb_id !== result.movie.imdb_id))
+      }
+      return result
+    },
+    [addWatched],
+  )
+
+  const statuses = [watched.status, wishStatus]
+  const status: LoadStatus = statuses.includes('error') ? 'error' : statuses.includes('loading') ? 'loading' : 'ready'
+  const counts = { watched: watched.movies.length, watchlist: watchlist.length }
+
+  return {
+    ...watched,
+    status,
+    error: watched.error ?? wishError,
+    watchlist,
+    counts,
+    addMovie,
+    markAsWatched: markWatched,
+    addToWatch,
+    removeFromWatch,
+  }
 }

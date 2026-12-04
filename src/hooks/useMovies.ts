@@ -86,5 +86,10 @@ export function useMovies(
     [remover],
   )
 
-  return { movies, status, error, stats, watchTime, recentMovies, options, addMovie, updateMovie, deleteMovie }
+  /** Show a film that was saved elsewhere (moved over from the watchlist). */
+  const receiveMovie = useCallback((movie: Movie) => {
+    setMovies((current) => (current.some((m) => m.imdb_id === movie.imdb_id) ? current : [...current, movie]))
+  }, [])
+
+  return { movies, status, error, stats, watchTime, recentMovies, options, addMovie, updateMovie, deleteMovie, receiveMovie }
 }
