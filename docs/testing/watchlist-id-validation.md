@@ -35,3 +35,27 @@
 | BVA-WID-2 | 7（下限） | `tt1234567` | 儲存 |
 | BVA-WID-3 | 8（上限） | `tt12345678` | 儲存 |
 | BVA-WID-4 | 9（上限 + 1） | `tt123456789` | `invalid` |
+
+## 4. TDD 執行過程
+
+測試位於 `src/services/watchlist.imdbId.test.ts`，編號與上表相同。
+
+| 步驟 | commit | 內容 | CI 結果 |
+|---|---|---|---|
+| 1. 分析 | `8ea58d2` | 寫下第 1～3 節 | （與步驟 2 一起推送） |
+| 2. 紅燈 | `b5be7a6` | 依分析寫 15 個測試 | [失敗](https://github.com/chenboyu1/filmlog-tdd/actions/runs/47366285098)：本功能 12 失敗、3 通過；全部 12 失敗、421 通過 |
+| 3. 綠燈 | `298b9de` | 加入驗證 | [通過](https://github.com/chenboyu1/filmlog-tdd/actions/runs/47366785119)：單元與整合 433 / 433，E2E 16 / 16 |
+
+紅燈時通過的 3 個（EP-WID-1、BVA-WID-2、BVA-WID-3）是原本就能儲存的有效 ID。紅燈時型別檢查與 Lint 通過，失敗來自測試本身。
+
+重構：實作直接沿用「Add film」的 `parseImdbId`，沒有另做重構。
+
+## 5. 測試結果
+
+| 編號 | 紅燈 | 綠燈 |
+|---|---|---|
+| EP-WID-1 | 通過 | 通過 |
+| EP-WID-2～11 | 失敗 | 通過 |
+| BVA-WID-1 | 失敗 | 通過 |
+| BVA-WID-2、3 | 通過 | 通過 |
+| BVA-WID-4 | 失敗 | 通過 |
