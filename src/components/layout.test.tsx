@@ -11,12 +11,12 @@ import { Footer } from './Footer'
 
 describe('Header', () => {
   it('shows the FilmLog brand', () => {
-    render(<Header movieCount={0} watchTime={{ hours: 0, minutes: 0 }} />)
+    render(<Header movieCount={0} watchlistCount={0} watchTime={{ hours: 0, minutes: 0 }} />)
     expect(screen.getByRole('link', { name: 'FilmLog' })).toBeInTheDocument()
   })
 
   it('shows the film count and total watch time', () => {
-    render(<Header movieCount={22} watchTime={{ hours: 61, minutes: 5 }} />)
+    render(<Header movieCount={22} watchlistCount={3} watchTime={{ hours: 61, minutes: 5 }} />)
     expect(screen.getByText('22')).toBeInTheDocument()
     expect(screen.getByText(/Films Watched/)).toBeInTheDocument()
     expect(screen.getByText('61')).toBeInTheDocument()

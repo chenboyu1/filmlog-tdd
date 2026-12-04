@@ -10,18 +10,21 @@ import { MovieList } from './components/MovieList'
 import { StatsBar } from './components/StatsBar'
 import { useMovieFilters } from './hooks/useMovieFilters'
 import { useMovies } from './hooks/useMovies'
+import { loadWatchlist } from './services/watchlist'
 import type { Movie } from './types/movie'
 
 export default function App() {
   const { movies, status, error, stats, watchTime, recentMovies, options, addMovie, updateMovie, deleteMovie } = useMovies()
   const { searchInput, setSearch, filters, setFilter, sort, setSort, visibleMovies, listKey } = useMovieFilters(movies)
+  // Read once: nothing on the page changes the watchlist yet.
+  const [watchlistCount] = useState(() => loadWatchlist().length)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Movie | null>(null)
 
   return (
     <>
       <AmbientBackground />
-      <Header movieCount={movies.length} watchTime={watchTime} />
+      <Header movieCount={movies.length} watchlistCount={watchlistCount} watchTime={watchTime} />
       <Hero recentMovies={recentMovies} />
       <Controls
         search={searchInput}
