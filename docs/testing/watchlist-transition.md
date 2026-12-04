@@ -6,28 +6,26 @@
 
 ### 1.1 CI 結果
 
-GitHub Actions，commit `21eca0a`，2026-12-04：[執行紀錄](https://github.com/chenboyu1/filmlog-tdd/actions/runs/47279451138)，兩個 job 皆通過。
+GitHub Actions，commit `b81803c`：[執行紀錄](https://github.com/chenboyu1/filmlog-tdd/actions/runs/47319046182)，兩個 job 皆通過。
 
 | 項目 | 結果 |
 |---|---|
 | Lint、型別檢查、Build | 通過 |
-| 單元＋整合測試（Vitest） | **409 / 409 通過**（23 個測試檔），其中本功能新增 48 個 |
-| E2E 測試（Puppeteer） | **14 / 14 通過**（皆為原有案例） |
-| 覆蓋率 Statements | 97.38%（893 / 917），下限 95% |
-| 覆蓋率 Branches | 94.70%（626 / 661），下限 90% |
-| 覆蓋率 Functions | 97.06%（298 / 307），下限 95% |
-| 覆蓋率 Lines | 98.49%（722 / 733），下限 95% |
+| 單元＋整合測試（Vitest） | **418 / 418 通過**（24 個測試檔），其中本功能新增 57 個 |
+| E2E 測試（Puppeteer） | **16 / 16 通過**，其中本功能新增 2 個 |
+| 覆蓋率 Statements | 97.88%（973 / 994），下限 95% |
+| 覆蓋率 Branches | 94.35%（669 / 709），下限 90% |
+| 覆蓋率 Functions | 98.83%（338 / 342），下限 95% |
+| 覆蓋率 Lines | 98.99%（790 / 798），下限 95% |
 
 覆蓋率是整個專案的數字，不是只計算本功能。
 
-本功能的 48 個測試：服務 29、Hook 14、頁首 5，全部通過。
+### 1.2 待看清單畫面的紅燈與綠燈
 
-### 1.2 尚未完成
-
-| 項目 | 狀態 |
-|---|---|
-| 一鍵轉移的 E2E 測試 | 尚未撰寫 |
-| 待看清單畫面、「一鍵轉為已看」按鈕 | 尚未實作 |
+| 階段 | commit | 單元＋整合 | E2E |
+|---|---|---|---|
+| Red | `b1b699a` | 9 失敗、409 通過 | 2 失敗、14 通過 |
+| Green | `b81803c` | 418 通過 | 16 通過 |
 
 ## 2. 功能範圍
 
@@ -36,6 +34,9 @@ GitHub Actions，commit `21eca0a`，2026-12-04：[執行紀錄](https://github.c
 | `src/services/watchlist.ts` | 讀取、新增、移除待看清單；`markAsWatched` |
 | `src/hooks/useLibrary.ts` | 同時管理已看與待看清單，數量由清單推算 |
 | `src/components/Header.tsx` | To Watch 數量標記 |
+| `src/components/ToWatchSection.tsx` | 待看清單畫面、「Mark as watched」與「Remove」按鈕 |
+| `src/components/PlanFilmDialog.tsx` | 搜尋電影並加入待看清單 |
+| `src/hooks/useMovies.ts` | 新增 `receiveMovie`，接收從待看清單移入的電影 |
 
 待看清單存在 `localStorage` 的 `filmlog:watchlist`，已看清單沿用 `filmlog:movies`。
 
@@ -81,6 +82,24 @@ GitHub Actions，commit `21eca0a`，2026-12-04：[執行紀錄](https://github.c
 
 HDR-1～5：兩個數量各自正確、不互換、顯示 0、跟著更新、保留觀看時數。
 
+### 4.4 畫面整合測試（`src/components/Watchlist.integration.test.tsx`）
+
+| 編號 | 驗證重點 |
+|---|---|
+| WLI-1～2 | 空清單、顯示已存的電影與數量 |
+| WLI-3～4 | 搜尋加入、兩份清單中的電影不可重選 |
+| WLI-5～6 | 標記已看後兩邊同步、重新開啟後仍在 |
+| WLI-7 | 存檔失敗時顯示訊息，資料不動 |
+| WLI-8 | 移除不會變成已看 |
+| WLI-9 | 用「Add film」記錄待看電影時，從待看清單移除 |
+
+### 4.5 E2E（`e2e/watchlist.e2e.ts`）
+
+| 編號 | 驗證重點 |
+|---|---|
+| E2E-11 | 加入待看、標記已看，重新整理後仍在 |
+| E2E-12 | 390px 手機：不橫向溢出、頁首標記不換行、文字對比 ≥ 4.5:1 |
+
 ## 5. 植入錯誤檢查
 
 在暫時副本中植入錯誤，確認測試會失敗（只執行服務與 Hook 的測試，使用暫代的測試執行器，不是 Vitest）。
@@ -93,14 +112,14 @@ HDR-1～5：兩個數量各自正確、不互換、顯示 0、跟著更新、保
 
 ## 6. 已知限制
 
-- 「Add film」記錄待看清單裡的電影時，不會從待看清單移除（沒有測試涵蓋）。
-- `useLibrary` 尚未接到 `App`；頁首的待看數量只在開啟網頁時讀取一次。
-- 現有畫面的「Watchlist」字樣指的是已看清單，容易混淆。
-- 手機寬度（390px）下的兩個數量標記尚未人工檢查版面。
+- 「Add film」後若待看清單存檔失敗，該片會同時留在兩份清單；之後按「Mark as watched」可清掉。
+- 現有畫面的「Add to watchlist」按鈕與「Your watchlist is empty」指的是已看清單，容易和 To Watch 混淆。
+- 待看清單不受搜尋、篩選與排序影響。
+- 版面只由 E2E 自動量測，尚未人工目視檢查。
 
 ## 7. 開發方式說明
 
-- 先寫測試，再寫實作。實作的三個 commit 是完成後才拆分的，時間戳記不代表逐步開發的順序。
+- 先寫測試，再寫實作。儲存、`useLibrary` 與頁首的三個實作 commit 是完成後才拆分的，時間戳記不代表逐步開發的順序；待看清單畫面則是先推送失敗測試、由 CI 確認紅燈後才寫實作。
 - 測試與實作由 AI（Claude）協助撰寫。
 
 ## 8. 如何執行
