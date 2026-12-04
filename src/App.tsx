@@ -8,24 +8,30 @@ import { Hero } from './components/Hero'
 import { LoadingOverlay } from './components/LoadingOverlay'
 import { MovieList } from './components/MovieList'
 import { StatsBar } from './components/StatsBar'
+import { ToWatchSection } from './components/ToWatchSection'
+import { useLibrary } from './hooks/useLibrary'
 import { useMovieFilters } from './hooks/useMovieFilters'
-import { useMovies } from './hooks/useMovies'
-import { loadWatchlist } from './services/watchlist'
 import type { Movie } from './types/movie'
 
 export default function App() {
-  const { movies, status, error, stats, watchTime, recentMovies, options, addMovie, updateMovie, deleteMovie } = useMovies()
+  const { movies, status, error, stats, watchTime, recentMovies, options, addMovie, updateMovie, deleteMovie, ...library } =
+    useLibrary()
   const { searchInput, setSearch, filters, setFilter, sort, setSort, visibleMovies, listKey } = useMovieFilters(movies)
-  // Read once: nothing on the page changes the watchlist yet.
-  const [watchlistCount] = useState(() => loadWatchlist().length)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Movie | null>(null)
 
   return (
     <>
       <AmbientBackground />
-      <Header movieCount={movies.length} watchlistCount={watchlistCount} watchTime={watchTime} />
+      <Header movieCount={movies.length} watchlistCount={library.counts.watchlist} watchTime={watchTime} />
       <Hero recentMovies={recentMovies} />
+      <ToWatchSection
+        films={library.watchlist}
+        watchedIds={movies.map((m) => m.imdb_id)}
+        onAdd={library.addToWatch}
+        onMarkWatched={library.markAsWatched}
+        onRemove={library.removeFromWatch}
+      />
       <Controls
         search={searchInput}
         filters={filters}

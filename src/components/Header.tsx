@@ -7,7 +7,7 @@ interface HeaderProps {
 }
 
 const counter =
-  'flex items-center gap-[7px] rounded-full border border-line-light bg-white/[0.025] px-4 py-[7px] text-[0.8rem] font-medium text-ink-secondary transition-all hover:border-[rgba(196,148,58,0.18)] hover:text-ink'
+  'flex items-center gap-[7px] whitespace-nowrap rounded-full border border-line-light bg-white/[0.025] px-4 py-[7px] max-phone:gap-1 max-phone:px-2 max-phone:text-[0.68rem] text-[0.8rem] font-medium text-ink-secondary transition-all hover:border-[rgba(196,148,58,0.18)] hover:text-ink'
 const counterIcon = 'inline-flex items-center'
 const hoursValue = 'font-mono font-semibold text-gold'
 
