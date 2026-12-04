@@ -20,6 +20,7 @@
 
 - [系統介紹](#系統介紹)
 - [新增的功能：新增、編輯、刪除電影](#新增的功能新增編輯刪除電影)
+- [新增的功能：待看清單與狀態轉移](#新增的功能待看清單與狀態轉移)
 - [軟體測試](#軟體測試)
 - [技術架構](#技術架構)
 - [開始使用](#開始使用)
@@ -45,6 +46,7 @@ FilmLog 讓任何拿到網址的人，都能建立自己的觀影紀錄。使用
 - **搜尋、篩選、排序**：可搜尋片名、同行者、心得與心情標籤；可依類型、國家、年份篩選；可依觀看日期、IMDb 評分、個人評分、年份或片名排序
 - **統計**：總片數、平均 IMDb 評分與個人評分、重看次數、看過的類型數、總觀看時數
 - **海報底片**：首頁的底片區會輪播最近看過的電影海報
+- **待看清單**：記下想看的電影，看完後一鍵移到已看清單
 
 ---
 
@@ -90,6 +92,36 @@ FilmLog 讓任何拿到網址的人，都能建立自己的觀影紀錄。使用
 - **鍵盤可完整操作**：視窗內的焦點會被鎖定，按 Esc 關閉，關閉後焦點回到原本的按鈕。
 - **文字清楚可讀**：視窗內所有文字的對比度都達到 WCAG AA 標準（4.5:1）。
 - **手機可用**：390px 寬的螢幕也不會左右溢出。
+
+---
+
+## 新增的功能：待看清單與狀態轉移
+
+這個分支（`feat/watchlist-transition`）新增「To Watch」待看清單，位於搜尋列上方。
+
+| 操作 | 結果 |
+|---|---|
+| **Plan a film** | 搜尋電影並加入待看清單；已在待看或已看清單中的電影不能重選 |
+| **Mark as watched** | 一鍵移到已看清單，觀看日期為今天；評分與心得之後點該片補上 |
+| **Remove** | 從待看清單移除，不算看過 |
+| **Add film** | 記錄待看清單中的電影時，會自動從待看清單移除 |
+
+- **不重複**：同一部電影不會同時出現在兩份清單，連點兩下也只會記錄一次。
+- **數量同步**：頁首的「Films Watched」與「To Watch」數量由清單內容推算。
+- **存檔失敗**：顯示錯誤訊息；移動途中失敗時，會還原已看清單。
+
+### 測試
+
+以 TDD 開發，本功能新增 57 個單元與整合測試、2 個 E2E 測試，涵蓋狀態轉移、跨清單不重複、存檔失敗與手機版面。
+
+待看清單畫面的紅燈與綠燈由 CI 執行：
+
+| 階段 | commit | 單元＋整合 | E2E |
+|---|---|---|---|
+| Red | `b1b699a` | 9 失敗、409 通過 | 2 失敗、14 通過 |
+| Green | `b81803c` | 418 通過 | 16 通過 |
+
+測試設計、狀態轉移表與已知限制見 [`docs/testing/watchlist-transition.md`](docs/testing/watchlist-transition.md)。
 
 ---
 
@@ -310,6 +342,26 @@ npm run build -- --base=/<repo>/
 
 如果要清空某個瀏覽器的清單，可以在 DevTools 的 **Application** → **Local Storage** 刪除 `filmlog:movies`。
 
+### 待看清單
+
+待看清單另外存在 `filmlog:watchlist`：
+
+```json
+{
+  "version": 1,
+  "items": [
+    {
+      "id": 1,
+      "imdb_id": "tt0468569",
+      "imdb_link": "https://www.imdb.com/title/tt0468569/",
+      "added_date": "2026-12-04"
+    }
+  ]
+}
+```
+
+`id` 在待看清單內唯一；`added_date` 是加入日期（`YYYY-MM-DD`）；`name` 為選填，取代 OMDb 的片名。移到已看清單時會取得新的 `id`。
+
 ---
 
 ## 專案結構
@@ -318,9 +370,9 @@ npm run build -- --base=/<repo>/
 src/
 ├── components/   UI 元件（MovieDialog、MoodPicker、StarRating、MovieCard 等）
 ├── config/       site.ts：首頁文字、repo 連結、出處
-├── hooks/        useMovies（讀取、新增、修改、刪除與統計）、useFilmSearch、useMovieFilters
+├── hooks/        useMovies（讀取、新增、修改、刪除與統計）、useLibrary（已看與待看清單）、useFilmSearch、useMovieFilters
 ├── lib/          純函式：驗證規則、排序、篩選、分組、統計、格式化
-├── services/     addMovie、editMovie、OMDb 用戶端、localStorage 存取
+├── services/     addMovie、editMovie、watchlist、OMDb 用戶端、localStorage 存取
 ├── test/         測試共用工具：MSW 模擬伺服器、測試資料
 ├── types/        共用的 TypeScript 型別
 └── index.css     Tailwind 主題（顏色、字型、動畫）
